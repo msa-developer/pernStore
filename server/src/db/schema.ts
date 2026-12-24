@@ -14,7 +14,7 @@ export const products = pgTable("products", {
   imgUrl: text("img_url").notNull(),
   userId: text("userId")
     .notNull()
-    .references(() => users.id),
+    .references(() => users.id, { onDelete: "cascade" }),
   id: uuid("id").notNull().primaryKey(),
   createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
@@ -25,10 +25,10 @@ export const comments = pgTable("comments", {
   id: uuid("id").notNull().primaryKey(),
   productId: text("productId")
     .notNull()
-    .references(() => products.id),
+    .references(() => products.id, { onDelete: "cascade" }),
   userId: text("userId")
     .notNull()
-    .references(() => users.id),
+    .references(() => users.id, { onDelete: "cascade" }),
   createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
 });
 
