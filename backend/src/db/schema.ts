@@ -4,14 +4,8 @@ import { relations } from "drizzle-orm";
 export const users = pgTable("users", {
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
-  id: text("id").notNull().primaryKey(),
+  id: text("id").primaryKey(),
   imgUrl: text("img_url").notNull(),
-  productId: text("product_id")
-    .notNull()
-    .references(() => products.id, { onDelete: "cascade" }),
-  commentId: text("comment_id")
-    .notNull()
-    .references(() => comments.id, { onDelete: "cascade" }),
   createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
 });
 
@@ -46,7 +40,7 @@ export const userRelations = relations(users, ({ many }) => ({
 
 export const productRelations = relations(products, ({ many, one }) => ({
   comments: many(comments),
-  user: one(users, { fields: [comments.userId], references: [users.id] }),
+  user: one(users, { fields: [products.userId], references: [users.id] }),
 }));
 
 export const commentRelations = relations(comments, ({ one }) => ({
