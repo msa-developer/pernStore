@@ -4,7 +4,15 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "./schema";
 
 const pool = new Pool({
-  connectionString: ENV.DB_URL,
+  connectionString: ENV.DB_URL!,
 });
 
-export const db = drizzle({ client: pool, schema });
+pool.on("connect", () => {
+  console.log("connected to db");
+});
+
+pool.on("error", (error) => {
+  console.log("error while connection : ", error);
+});
+
+export const db = drizzle(pool, { schema });

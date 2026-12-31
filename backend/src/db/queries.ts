@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { db } from ".";
 import {
   comments,
@@ -7,31 +8,27 @@ import {
   products,
   users,
 } from "./schema";
-import { eq } from "drizzle-orm";
 
 export async function createUser(data: newUser) {
   const [user] = await db.insert(users).values(data).returning();
   return user;
 }
 
-export async function getUserId(id: string) {
-  const [user] = await db.select().from(users).where(eq(users.id, id));
-  return user;
-}
+export async function updateUser(id: string, data: Partial<newUser>) {
+  const userExists = db.query.users.findFirst({
+    where: eq(users.id, id),
+  });
+  if (!userExists) throw new Error("Error in users function");
 
-export async function updateUser(id: string, data: newUser) {
-  const userAlreadyExists = await getUserId(id);
-  if (!userAlreadyExists) throw new Error("User not found");
-
-  const [updatedUser] = await db
+  const [user] = await db
     .update(users)
     .set(data)
     .where(eq(users.id, id))
     .returning();
-  return updatedUser;
+  return user;
 }
 
-export async function upsertUser(id: string, data: newUser) {
+export async function upsertUser(data: newUser) {
   const [user] = await db
     .insert(users)
     .values(data)
@@ -57,43 +54,50 @@ export async function updateProduct(id: string, data: Partial<newProduct>) {
   return product;
 }
 
-export function findAllProducts() {
+export async function findAllProducts() {
   return db.query.products.findMany({
-    with: { user: true },
-    orderBy: (products, { desc }) => [desc(products.createdAt)],
-  });
-}
-
-export async function findProductById(id: string) {
-  return db.query.products.findMany({
-    where: eq(products.id, id),
     with: {
       user: true,
     },
-    comments: {
-      with: { user: true },
-      orderBy: (comments, { desc }) => [desc(comments.createdAt)],
+  });
+}
+
+export async function findProductById(productId: string) {
+  return db.query.products.findMany({
+    where: eq(products.id, productId),
+    with: {
+      user: true,
+      comments: {
+        with: {
+          user: true,
+        },
+      },
     },
   });
 }
 
-export async function findProductsByUserId(userId: string) {
+export async function findProductByUserId(userId: string) {
   return db.query.products.findMany({
     where: eq(products.userId, userId),
-    with: { user: true },
-    orderBy: (products, { desc }) => [desc(products.createdAt)],
+    with: {
+      user: true,
+      comments: {
+        with: {
+          user: true,
+        },
+      },
+    },
   });
 }
 
-export async function deleteProduct(productId: string) {
-  const existingProduct = await findProductById(productId);
-  if (!existingProduct) throw new Error("product id not found");
+export async function deleteProduct(id: string) {
+  const productExists = await findProductById(id);
+  if (!productExists) throw new Error("product not found");
 
   const [product] = await db
     .delete(products)
-    .where(eq(products.id, productId))
+    .where(eq(products.id, id))
     .returning();
-
   return product;
 }
 
@@ -102,32 +106,17 @@ export async function createComment(data: newComment) {
   return comment;
 }
 
-export async function updateComment(id: string, data: newComment) {
-  const [product] = await db
+export async function updateComment(id: string, data: Partial<newComment>) {
+  const [comment] = await db
     .update(comments)
     .set(data)
     .where(eq(comments.id, id))
     .returning();
-  return product;
-}
-
-export async function findCommentsByProductId(productId: string) {
-  return db.query.comments.findMany({
-    where: eq(comments.productId, productId),
-    with: {
-      user: true,
-    },
-  });
-}
-
-export async function findCommentsByUserid(userId: string) {
-  return db.query.comments.findMany({
-    where: eq(comments.userId, userId),
-  });
+  return comment;
 }
 
 export async function findCommentById(id: string) {
-  db.query.comments.findMany({
+  return db.query.comments.findMany({
     where: eq(comments.id, id),
     with: {
       user: true,
@@ -136,9 +125,30 @@ export async function findCommentById(id: string) {
 }
 
 export async function deleteComment(id: string) {
-  const [product] = await db
+  const commentExists = await findCommentById(id);
+  if (!commentExists) throw new Error("comment not found");
+
+  const [comment] = await db
     .delete(comments)
     .where(eq(comments.id, id))
     .returning();
-  return product;
+  return comment;
+}
+
+export async function findCommentByProductId(productId: string) {
+  return db.query.comments.findFirst({
+    where: eq(comments.productId, productId),
+    with: {
+      user: true,
+    },
+  });
+}
+
+export async function findCommentByUserId(userId: string) {
+  return db.query.comments.findMany({
+    where: eq(comments.userId, userId),
+    with: {
+      user: true,
+    },
+  });
 }
