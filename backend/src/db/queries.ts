@@ -32,9 +32,15 @@ export async function updateUser(id: string, data: newUser) {
 }
 
 export async function upsertUser(id: string, data: newUser) {
-  const ifUserExists = await getUserId(id);
-  if (ifUserExists) return updateUser(id, data);
-  return createUser(data);
+  const [user] = await db
+    .insert(users)
+    .values(data)
+    .onConflictDoUpdate({
+      target: users.id,
+      set: data,
+    })
+    .returning();
+  return user;
 }
 
 export async function createProduct(data: newProduct) {
