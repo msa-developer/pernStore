@@ -1,5 +1,12 @@
 import { db } from ".";
-import { newProduct, newUser, products, users } from "./schema";
+import {
+  comments,
+  newComment,
+  newProduct,
+  newUser,
+  products,
+  users,
+} from "./schema";
 import { eq } from "drizzle-orm";
 
 export async function createUser(data: newUser) {
@@ -32,7 +39,7 @@ export async function createProduct(data: newProduct) {
   return product;
 }
 
-export async function updateProduct(id: string, data: newProduct) {
+export async function updateProduct(id: string, data: Partial<newProduct>) {
   const [product] = await db
     .update(products)
     .set(data)
@@ -41,4 +48,84 @@ export async function updateProduct(id: string, data: newProduct) {
   return product;
 }
 
-export async function getAllProducts() {}
+export function findAllProducts() {
+  return db.query.products.findMany({
+    with: { user: true },
+    orderBy: (products, { desc }) => [desc(products.createdAt)],
+  });
+}
+
+export async function findProductById(id: string) {
+  await db.query.products.findMany({
+    where: eq(products.id, id),
+    with: {
+      user: true,
+    },
+    comments: {
+      with: { user: true },
+      orderBy: (comments, { desc }) => [desc(comments.createdAt)],
+    },
+  });
+}
+
+export async function findProductsByUserId(userId: string) {
+  return db.query.products.findMany({
+    where: eq(products.userId, userId),
+    with: { user: true },
+    orderBy: (products, { desc }) => [desc(products.createdAt)],
+  });
+}
+
+export async function deleteProduct(productId: string) {
+  const [product] = await db
+    .delete(products)
+    .where(eq(products.id, productId))
+    .returning();
+  return product;
+}
+
+export async function createComment(data: newComment) {
+  const [comment] = await db.insert(comments).values(data).returning();
+  return comment;
+}
+
+export async function updateComment(id: string, data: newComment) {
+  const [product] = await db
+    .update(comments)
+    .set(data)
+    .where(eq(comments.id, id))
+    .returning();
+  return product;
+}
+
+export async function findCommentsByProductId(productId: string) {
+  return db.query.comments.findMany({
+    where: eq(comments.productId, productId),
+    with: {
+      user: true,
+    },
+  });
+}
+
+export async function findCommentsByUserid(userId: string) {
+  return db.query.comments.findMany({
+    where: eq(comments.userId, userId),
+  });
+}
+
+export async function findCommentById(id: string) {
+  db.query.comments.findMany({
+    where: eq(comments.id, id),
+    with: {
+      user: true,
+    },
+  });
+}
+
+export async function deleteComment(id: string) {
+  const [product] = await db
+    .delete(comments)
+    .where(eq(comments.id, id))
+    .returning();
+  return product;
+}
