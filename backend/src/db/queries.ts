@@ -65,7 +65,7 @@ export function findAllProducts() {
 }
 
 export async function findProductById(id: string) {
-  await db.query.products.findMany({
+  return db.query.products.findMany({
     where: eq(products.id, id),
     with: {
       user: true,
@@ -86,10 +86,14 @@ export async function findProductsByUserId(userId: string) {
 }
 
 export async function deleteProduct(productId: string) {
+  const existingProduct = await findProductById(productId);
+  if (!existingProduct) throw new Error("product id not found");
+
   const [product] = await db
     .delete(products)
     .where(eq(products.id, productId))
     .returning();
+
   return product;
 }
 
