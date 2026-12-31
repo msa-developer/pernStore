@@ -20,6 +20,9 @@ export async function getUserId(id: string) {
 }
 
 export async function updateUser(id: string, data: newUser) {
+  const userAlreadyExists = await getUserId(id);
+  if (!userAlreadyExists) throw new Error("User not found");
+
   const [updatedUser] = await db
     .update(users)
     .set(data)
