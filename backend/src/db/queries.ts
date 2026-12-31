@@ -1,5 +1,5 @@
 import { db } from ".";
-import { newUser, users } from "./schema";
+import { newProduct, newUser, products, users } from "./schema";
 import { eq } from "drizzle-orm";
 
 export async function createUser(data: newUser) {
@@ -26,3 +26,19 @@ export async function upsertUser(id: string, data: newUser) {
   if (ifUserExists) return updateUser(id, data);
   return createUser(data);
 }
+
+export async function createProduct(data: newProduct) {
+  const [product] = await db.insert(products).values(data).returning();
+  return product;
+}
+
+export async function updateProduct(id: string, data: newProduct) {
+  const [product] = await db
+    .update(products)
+    .set(data)
+    .where(eq(products.id, id))
+    .returning();
+  return product;
+}
+
+export async function getAllProducts() {}
